@@ -3,7 +3,7 @@ require "set"
 class UpgradeFinder
   SCORE_THRESHOLD    = 6
   CLAUDE_API_URL     = "https://api.anthropic.com/v1/messages"
-  CLAUDE_MODEL       = "claude-sonnet-4-6"
+  CLAUDE_MODEL       = "claude-sonnet-5-5"
   CLAUDE_TOKENS      = 150
   REASON_CACHE_TTL   = 1.hour
   VALIDITY_CACHE_TTL = 24.hours
