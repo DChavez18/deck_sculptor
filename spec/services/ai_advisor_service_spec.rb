@@ -106,6 +106,52 @@ RSpec.describe AiAdvisorService, type: :service do
       end
     end
 
+    context "when the response leads with a thinking block before the text block" do
+      before do
+        body = {
+          "content" => [
+            { "type" => "thinking", "thinking" => "", "signature" => "sig" },
+            { "type" => "text", "text" => "Cut Divination for Treasure Cruise." }
+          ]
+        }.to_json
+        stub_request(:post, claude_api_url)
+          .to_return(status: 200, body: body, headers: { "Content-Type" => "application/json" })
+      end
+
+      it "returns the text block, not the fallback" do
+        expect(service.chat("What should I cut?")).to eq("Cut Divination for Treasure Cruise.")
+      end
+    end
+
+    context "when the response contains only a thinking block (max_tokens exhausted)" do
+      before do
+        body = {
+          "content"     => [ { "type" => "thinking", "thinking" => "", "signature" => "sig" } ],
+          "stop_reason" => "max_tokens"
+        }.to_json
+        stub_request(:post, claude_api_url)
+          .to_return(status: 200, body: body, headers: { "Content-Type" => "application/json" })
+      end
+
+      it "returns the fallback response" do
+        expect(service.chat("Help me.")).to eq("I'm having trouble connecting right now. Please try again in a moment.")
+      end
+
+      it "logs the stop reason so the failure is visible" do
+        allow(Rails.logger).to receive(:error)
+        service.chat("Help me.")
+        expect(Rails.logger).to have_received(:error).with(/no text block.*max_tokens/)
+      end
+    end
+
+    it "requests a max_tokens budget large enough to leave room after thinking" do
+      stub_request(:post, claude_api_url)
+        .to_return(status: 200, body: success_response_body, headers: { "Content-Type" => "application/json" })
+      service.chat("Hi")
+      expect(WebMock).to have_requested(:post, claude_api_url)
+        .with { |req| JSON.parse(req.body)["max_tokens"] == 4096 }
+    end
+
     context "when the response body has no text content" do
       before do
         stub_request(:post, claude_api_url)

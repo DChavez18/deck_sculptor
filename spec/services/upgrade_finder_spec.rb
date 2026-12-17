@@ -34,7 +34,7 @@ RSpec.describe UpgradeFinder do
     instance_double(
       HTTParty::Response,
       success?: true,
-      parsed_response: { "content" => [ { "text" => "A solid upgrade." } ] }
+      parsed_response: { "content" => [ { "type" => "text", "text" => "A solid upgrade." } ] }
     )
   end
 
@@ -112,14 +112,14 @@ RSpec.describe UpgradeFinder do
         instance_double(
           HTTParty::Response,
           success?: true,
-          parsed_response: { "content" => [ { "text" => "YES" } ] }
+          parsed_response: { "content" => [ { "type" => "text", "text" => "YES" } ] }
         )
       end
       let(:no_response) do
         instance_double(
           HTTParty::Response,
           success?: true,
-          parsed_response: { "content" => [ { "text" => "NO" } ] }
+          parsed_response: { "content" => [ { "type" => "text", "text" => "NO" } ] }
         )
       end
 
@@ -138,6 +138,24 @@ RSpec.describe UpgradeFinder do
           .with(start_with("suggestion_valid"), anything)
           .and_call_original
         allow(HTTParty).to receive(:post).and_return(no_response)
+        expect(finder.upgrades).to be_empty
+      end
+
+      it "filters the suggestion when Claude responds NO after a thinking block" do
+        thinking_then_no = instance_double(
+          HTTParty::Response,
+          success?: true,
+          parsed_response: {
+            "content" => [
+              { "type" => "thinking", "thinking" => "", "signature" => "sig" },
+              { "type" => "text", "text" => "NO" }
+            ]
+          }
+        )
+        allow(Rails.cache).to receive(:fetch)
+          .with(start_with("suggestion_valid"), anything)
+          .and_call_original
+        allow(HTTParty).to receive(:post).and_return(thinking_then_no)
         expect(finder.upgrades).to be_empty
       end
 
@@ -164,12 +182,27 @@ RSpec.describe UpgradeFinder do
         instance_double(
           HTTParty::Response,
           success?: true,
-          parsed_response: { "content" => [ { "text" => claude_text } ] }
+          parsed_response: { "content" => [ { "type" => "text", "text" => claude_text } ] }
         )
       end
 
       it "returns Claude-generated reasoning when the API succeeds" do
         allow(HTTParty).to receive(:post).and_return(claude_response)
+        expect(finder.upgrades.first[:reason]).to eq(claude_text)
+      end
+
+      it "returns the text block when a thinking block comes first" do
+        thinking_first = instance_double(
+          HTTParty::Response,
+          success?: true,
+          parsed_response: {
+            "content" => [
+              { "type" => "thinking", "thinking" => "", "signature" => "sig" },
+              { "type" => "text", "text" => claude_text }
+            ]
+          }
+        )
+        allow(HTTParty).to receive(:post).and_return(thinking_first)
         expect(finder.upgrades.first[:reason]).to eq(claude_text)
       end
 

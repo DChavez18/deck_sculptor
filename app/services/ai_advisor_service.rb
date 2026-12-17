@@ -1,7 +1,7 @@
 class AiAdvisorService
   CLAUDE_API_URL = "https://api.anthropic.com/v1/messages"
   MODEL          = "claude-sonnet-5-5"
-  MAX_TOKENS     = 1024
+  MAX_TOKENS     = 4096
 
   def initialize(deck)
     @deck = deck
@@ -27,7 +27,11 @@ class AiAdvisorService
       return fallback_response
     end
 
-    response.parsed_response.dig("content", 0, "text") || fallback_response
+    text = ClaudeResponseText.extract(response.parsed_response)
+    return text if text
+
+    log_missing_text(response.parsed_response)
+    fallback_response
   rescue StandardError => e
     Rails.logger.error("[AiAdvisorService] Exception: #{e.class} #{e.message}")
     fallback_response
@@ -96,6 +100,11 @@ class AiAdvisorService
 
   def api_key
     Rails.application.credentials.dig(:anthropic, :api_key)
+  end
+
+  def log_missing_text(parsed_response)
+    stop_reason = parsed_response.is_a?(Hash) ? parsed_response["stop_reason"] : nil
+    Rails.logger.error("[AiAdvisorService] API returned no text block (stop_reason: #{stop_reason})")
   end
 
   def fallback_response
