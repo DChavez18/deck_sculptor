@@ -22,10 +22,14 @@ class AiAdvisorService
         messages:   conversation_history + [ { role: "user", content: message } ]
       }.to_json
     )
-    return fallback_response unless response.success?
+    unless response.success?
+      Rails.logger.error("[AiAdvisorService] API call failed: #{response.code} #{response.body}")
+      return fallback_response
+    end
 
     response.parsed_response.dig("content", 0, "text") || fallback_response
-  rescue StandardError
+  rescue StandardError => e
+    Rails.logger.error("[AiAdvisorService] Exception: #{e.class} #{e.message}")
     fallback_response
   end
 
