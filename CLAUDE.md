@@ -273,9 +273,18 @@ All `ScryfallService#cards_by_function` queries include
 for board wipes is `boardwipe` (not `wrath` — that was a bug).
 
 **AI advisor**
-`AiAdvisorService` model: `claude-sonnet-4-20250514`. API key in Rails
-credentials under `anthropic.api_key`. `NlPromptParserService` uses the
-same key and model.
+`AiAdvisorService` model: `claude-sonnet-5-5`. API key in Rails
+credentials under `anthropic.api_key`. `NlPromptParserService` and
+`UpgradeFinder` use the same key and model.
+
+**Claude responses: never read `content[0]`**
+`claude-sonnet-5-5` can return a `thinking` block before the `text` block,
+and thinking tokens count against `max_tokens`. Always extract the answer
+with `ClaudeResponseText.extract(response.parsed_response)` (first block
+whose `type` is `"text"`). With a small `max_tokens`, thinking can consume
+the whole budget — a 200 with `stop_reason: "max_tokens"` and no text block.
+That silently broke the advisor in production at 1024 tokens; it now uses
+4096.
 
 **Thumbs-down blacklist guard**
 `SuggestionFeedbacksController` calls `blacklist_card` BEFORE any API calls

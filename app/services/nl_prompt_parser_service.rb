@@ -34,7 +34,7 @@ class NlPromptParserService
     )
     return nil unless response.success?
 
-    text = response.parsed_response.dig("content", 0, "text").to_s.strip
+    text = ClaudeResponseText.extract(response.parsed_response).to_s.strip
     JSON.parse(text)
   rescue StandardError, JSON::ParserError
     nil

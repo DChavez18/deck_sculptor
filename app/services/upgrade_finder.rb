@@ -95,7 +95,7 @@ class UpgradeFinder
     )
     return nil unless response.success?
 
-    text = response.parsed_response.dig("content", 0, "text").to_s.strip.upcase
+    text = ClaudeResponseText.extract(response.parsed_response).to_s.strip.upcase
     text.start_with?("YES")
   rescue StandardError
     nil
@@ -149,7 +149,7 @@ class UpgradeFinder
     )
     return nil unless response.success?
 
-    response.parsed_response.dig("content", 0, "text").to_s.strip.presence
+    ClaudeResponseText.extract(response.parsed_response).to_s.strip.presence
   rescue StandardError
     nil
   end

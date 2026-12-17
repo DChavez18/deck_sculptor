@@ -141,6 +141,25 @@ RSpec.describe NlPromptParserService, type: :service do
       end
     end
 
+    context "when the response leads with a thinking block before the text block" do
+      let(:prompt) { "show me only elves" }
+
+      before do
+        body = {
+          "content" => [
+            { "type" => "thinking", "thinking" => "", "signature" => "sig" },
+            { "type" => "text", "text" => { "filter_type" => "type", "subtypes" => [ "Elf" ] }.to_json }
+          ]
+        }.to_json
+        stub_request(:post, claude_api_url)
+          .to_return(status: 200, body: body, headers: { "Content-Type" => "application/json" })
+      end
+
+      it "parses the JSON from the text block" do
+        expect(service.parse["subtypes"]).to eq([ "Elf" ])
+      end
+    end
+
     context "with a blank prompt" do
       let(:prompt) { "   " }
 

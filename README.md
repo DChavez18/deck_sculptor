@@ -149,6 +149,7 @@ bundle exec brakeman --no-pager
 | 27 | Fix deck stats turbo stream (wrong target ID), extract Building Toward to partial, persist oracle_text/raw_data on import, bulk CardCache pre-check |
 | 28 | Bulk Scryfall collection API for imports, eliminating rate limiting on large decklists |
 | 29 | Fix import name-matching: normalize single-slash split cards to Scryfall's "//" format, add flavor-name search fallback for Universes Beyond reflavored printings |
+| 29 hotfix | Fix AI Deck Advisor always returning the fallback in production — `claude-sonnet-5-5` emits a `thinking` content block first and spent the whole 1024 max_tokens budget on it, so `dig("content", 0, "text")` was nil on a 200. Raised advisor MAX_TOKENS to 4096 and added `ClaudeResponseText.extract` (first block with `type == "text"`) used by AiAdvisorService, NlPromptParserService, and UpgradeFinder |
 
 ## Roadmap
 
