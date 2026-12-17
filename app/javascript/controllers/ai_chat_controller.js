@@ -48,6 +48,13 @@ export default class extends Controller {
     })
   }
 
+  // Enter sends the message; Shift+Enter inserts a newline as usual
+  submitOnEnter(event) {
+    if (event.key !== "Enter" || event.shiftKey) return
+    event.preventDefault()
+    this.element.querySelector("form").requestSubmit()
+  }
+
   // Called by Turbo after stream replaces #chat-input — reset button state
   inputWrapperTargetConnected() {
     this._setThinking(false)
