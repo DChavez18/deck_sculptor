@@ -109,7 +109,7 @@ GEM
       bigdecimal
       rexml
     crass (1.0.10)
-    csv (3.3.6)
+    csv (3.3.7)
     date (3.7.1)
     debug (1.11.1)
       irb (~> 1.10)
@@ -143,7 +143,7 @@ GEM
     hashdiff (1.2.1)
     hashie (5.1.0)
       logger
-    httparty (0.24.3)
+    httparty (0.25.1)
       csv
       mini_mime (>= 1.0.0)
       multi_xml (>= 0.5.2)
